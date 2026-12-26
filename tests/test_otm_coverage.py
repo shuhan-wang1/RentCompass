@@ -13,6 +13,7 @@ import os
 import sys
 import threading
 import time
+from datetime import datetime, timezone
 
 import pytest
 
@@ -91,6 +92,10 @@ class Session:
 def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("OTM_ACCESS_STATE_PATH", str(tmp_path / "access.sqlite3"))
     monkeypatch.setattr(access, "MIN_INTERVAL_SECONDS", 0.0)
+    # The built-in robots allowlist is dated and expires after seven days; past that the scraper
+    # fetches robots.txt, which these fake sessions do not serve. Pin it so the calendar cannot
+    # decide the outcome. Refreshing an expired policy is tested in test_otm_access_repair.py.
+    monkeypatch.setattr(access, "ROBOTS_VERIFIED_AT", datetime.now(timezone.utc).isoformat())
     monkeypatch.setattr(on_demand, "_CACHE", on_demand.ListingCache(tmp_path / "listings.sqlite3"))
     monkeypatch.setattr(on_demand, "ALLOW_DEMO_FALLBACK", False)
 
